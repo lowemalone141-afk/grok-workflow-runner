@@ -1,0 +1,5 @@
+Weekly sync, 12/02/2026
+- Sarah will migrate the staging database to Postgres 17 before Friday.
+- We agreed the on-call rotation doc is outdated; Omar takes it.
+- Mike to send the incident report for the 11/28 outage to the whole team by Monday.
+- Discussed moving CI to bigger runners, no decision yet.

@@ -1,0 +1,53 @@
+name: meeting-action-items
+description: Turn raw meeting notes into a JSON list of action items and a Markdown checklist per owner.
+
+inputs:
+  notes_path: examples/notes.txt
+  out_dir: out
+
+vars:
+  team: Platform team
+
+steps:
+  - id: notes
+    uses: read_file
+    with:
+      path: "{{ inputs.notes_path }}"
+
+  - id: actions
+    description: Ask Grok for structured action items
+    llm:
+      system: You extract action items from meeting notes. Never invent owners or dates.
+      prompt: |
+        Notes from the {{ vars.team }} meeting:
+        {{ steps.notes.output }}
+
+        Return JSON: {"actions": [{"owner": str, "task": str, "due": str or null}]}
+      json: true
+      expect_keys: [actions]
+    retries: 2
+    retry_delay: 2
+
+  - id: checklist
+    llm:
+      prompt: |
+        Write a short Markdown checklist grouped by owner for these action items:
+        {{ steps.actions.output.actions | json }}
+    retries: 1
+
+  - id: save_json
+    uses: write_json
+    with:
+      path: "{{ inputs.out_dir }}/actions.json"
+      data: "{{ steps.actions.output.actions }}"
+
+  - id: save_md
+    uses: write_file
+    when: "{{ steps.checklist.output }}"
+    with:
+      path: "{{ inputs.out_dir }}/checklist.md"
+      content: "{{ steps.checklist.output }}"
+
+outputs:
+  action_count: "{{ steps.actions.output.actions | length }}"
+  files: ["{{ steps.save_json.output }}", "{{ steps.save_md.output }}"]

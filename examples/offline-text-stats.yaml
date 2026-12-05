@@ -1,0 +1,24 @@
+name: offline-text-stats
+description: A Python-only workflow (no API key needed) showing foreach, filters and when.
+inputs:
+  text: |
+    Grok workflows are YAML.
+    Steps can be Python or LLM.
+
+    Dry-run shows the plan.
+steps:
+  - id: lines
+    uses: split_lines
+    with: {text: "{{ inputs.text }}"}
+  - id: counts
+    foreach: "{{ steps.lines.output }}"
+    uses: word_count
+    with: {text: "{{ item }}"}
+  - id: longest
+    uses: set
+    when: "{{ steps.lines.output | length }}"
+    with: {value: "{{ steps.lines.output | first | upper }}"}
+outputs:
+  lines: "{{ steps.lines.output | length }}"
+  words_per_line: "{{ steps.counts.output }}"
+  first_line_upper: "{{ steps.longest.output }}"
